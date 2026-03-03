@@ -1,0 +1,2 @@
+// Add this inside Program.cs
+builder.Services.AddSingleton<BlazorLibraryApp.Services.BookService>();

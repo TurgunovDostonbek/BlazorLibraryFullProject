@@ -1,0 +1,105 @@
+@page "/library"
+@inject BlazorLibraryApp.Services.BookService BookService
+
+<h3>Kutubxona Boshqaruv Tizimi</h3>
+
+<h4>Kitob Qo‘shish</h4>
+<input placeholder="Kitob nomi" @bind="newBook.Title" />
+<input placeholder="Muallif" @bind="newBook.Author" />
+<button @onclick="AddBook">Qo‘shish</button>
+
+<hr />
+
+<h4>Qidiruv</h4>
+<input placeholder="Kitob nomini kiriting" @bind="searchTitle" />
+<button @onclick="SearchBook">Qidirish</button>
+
+@if (!string.IsNullOrEmpty(searchMessage))
+{
+    <p><b>@searchMessage</b></p>
+}
+
+<hr />
+
+<h4>Kitoblar Ro‘yxati</h4>
+<p>Qarzga olingan kitoblar soni: @BookService.GetBorrowedCount() / 3</p>
+
+<table border="1">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Title</th>
+            <th>Author</th>
+            <th>Status</th>
+            <th>Amallar</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var book in books)
+        {
+            <tr>
+                <td>@book.Id</td>
+                <td>@book.Title</td>
+                <td>@book.Author</td>
+                <td>
+                    @(book.IsCheckedOut ? "Qarzda" : "Mavjud")
+                </td>
+                <td>
+                    @if (!book.IsCheckedOut)
+                    {
+                        <button @onclick="() => Borrow(book.Id)">Qarz olish</button>
+                    }
+                    else
+                    {
+                        <button @onclick="() => Return(book.Id)">Qaytarish</button>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (!string.IsNullOrEmpty(actionMessage))
+{
+    <p><b>@actionMessage</b></p>
+}
+
+@code {
+    private List<BlazorLibraryApp.Models.Book> books = new();
+    private BlazorLibraryApp.Models.Book newBook = new();
+
+    private string searchTitle = "";
+    private string searchMessage = "";
+    private string actionMessage = "";
+
+    protected override void OnInitialized()
+    {
+        books = BookService.GetAll();
+    }
+
+    private void AddBook()
+    {
+        BookService.Add(newBook);
+        newBook = new();
+    }
+
+    private void SearchBook()
+    {
+        var result = BookService.SearchByTitle(searchTitle);
+
+        if (result != null)
+            searchMessage = $"Kitob mavjud. Status: {(result.IsCheckedOut ? "Qarzda" : "Mavjud")}";
+        else
+            searchMessage = "Bu kitob to‘plamda mavjud emas.";
+    }
+
+    private void Borrow(int id)
+    {
+        actionMessage = BookService.BorrowBook(id);
+    }
+
+    private void Return(int id)
+    {
+        actionMessage = BookService.ReturnBook(id);
+    }
+}
